@@ -1,5 +1,6 @@
 const asyncHandler = require('express-async-handler');
 const Order = require('../models/Order');
+const Product = require('../models/Product');
 const Stripe = require('stripe');
 const stripe = Stripe(process.env.STRIPE_SECRET_KEY || 'sk_test_fake');
 
@@ -63,6 +64,18 @@ const updateOrderToPaid = asyncHandler(async (req, res) => {
     const order = await Order.findById(req.params.id);
 
     if (order) {
+        // 👇 Only reduce stock the FIRST time an order is marked paid
+        // (guards against double-firing if this route gets called twice)
+        if (!order.isPaid) {
+            for (const item of order.orderItems) {
+                const product = await Product.findById(item.product);
+                if (product) {
+                    product.countInStock = Math.max(0, product.countInStock - item.qty);
+                    await product.save();
+                }
+            }
+        }
+
         order.isPaid = true;
         order.paidAt = Date.now();
         // Mock payment result

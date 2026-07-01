@@ -5,17 +5,17 @@ const connectDB = require('./config/db');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 
 dotenv.config();
-
 connectDB();
 
 const app = express();
 
+// 👇 CORS setup — wildcard, allow all origins for all requests
 const corsOptions = {
-    origin: 'https://ar-boutique-frontend-fihp.onrender.com', // Your frontend URL
+    origin: '*',
     optionsSuccessStatus: 200,
-    credentials: true // Optional: Add this if you are using cookies/sessions
 }
 app.use(cors(corsOptions));
+
 app.use(express.json());
 
 app.get('/', (req, res) => {
@@ -23,7 +23,6 @@ app.get('/', (req, res) => {
 });
 
 const productRoutes = require('./routes/productRoutes');
-// const userRoutes = require('./routes/userRoutes');
 const userRoutes = require('./routes/userRoutes');
 const orderRoutes = require('./routes/orderRoutes');
 
@@ -32,9 +31,8 @@ app.use('/api/users', userRoutes);
 app.use('/api/orders', orderRoutes);
 
 // Error Middleware
-// app.use(notFound);
-// app.use(errorHandler);
+app.use(notFound);
+app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
-
 app.listen(PORT, console.log(`Server running in ${process.env.NODE_ENV} mode on port ${PORT}`));
